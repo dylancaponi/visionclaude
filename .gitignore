@@ -64,3 +64,6 @@ tmp/
 
 # Local Claude Code permissions must not be committed
 .claude/settings.local.json
+
+# Per-developer signing settings
+Local.xcconfig
