@@ -403,46 +403,6 @@ Bun.serve({
       return Response.json({ activity: activityLog })
     }
 
-    // ── Send iMessage/SMS via AppleScript ──────────────────────────────
-    if (url.pathname === '/send-sms' && req.method === 'POST') {
-      if (!checkAuth(req)) return unauthorized()
-      try {
-        const body = await req.json() as { phone?: string; message?: string }
-        if (!body.phone || !body.message) {
-          return Response.json({ error: 'missing phone or message' }, { status: 400 })
-        }
-        // Support both phone numbers and email addresses (Apple ID)
-        const recipient = body.phone.includes('@')
-          ? body.phone.trim()
-          : body.phone.replace(/[^0-9+]/g, '')
-        if (!/^[A-Za-z0-9+][A-Za-z0-9+._@-]{2,253}$/.test(recipient)) {
-          return Response.json({ error: 'invalid phone or email' }, { status: 400 })
-        }
-        // Pass the recipient and the message as arguments.
-        // Do not put request text into the script source.
-        const script = `
-          on run argv
-            tell application "Messages"
-              set targetService to 1st service whose service type = iMessage
-              set targetBuddy to buddy (item 1 of argv) of targetService
-              send (item 2 of argv) to targetBuddy
-            end tell
-          end run
-        `
-        const proc = Bun.spawn(['osascript', '-e', script, '--', recipient, body.message], { stderr: 'pipe', stdout: 'pipe' })
-        const exitCode = await proc.exited
-        if (exitCode === 0) {
-          logActivity({ ts: new Date().toISOString(), direction: 'out', source: 'imessage', text: `→ ${recipient}: ${body.message.slice(0, 60)}` })
-          return Response.json({ ok: true, method: 'imessage' })
-        } else {
-          const stderr = await new Response(proc.stderr).text()
-          return Response.json({ ok: false, error: stderr.trim() || 'AppleScript failed' }, { status: 500 })
-        }
-      } catch (e) {
-        return Response.json({ error: String(e) }, { status: 500 })
-      }
-    }
-
     // ── CORS preflight ──────────────────────────────────────────────────
     if (req.method === 'OPTIONS') {
       return new Response(null, {
