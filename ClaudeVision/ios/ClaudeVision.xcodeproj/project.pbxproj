@@ -189,7 +189,6 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					19BFFEED1742A8DB7B08397C = {
-						DevelopmentTeam = ZMT3J48428;
 						ProvisioningStyle = Automatic;
 					};
 				};
